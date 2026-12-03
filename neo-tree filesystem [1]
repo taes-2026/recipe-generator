@@ -1,0 +1,33 @@
+  .git
+  src
+    ai
+      gemini.rs
+      mod.rs
+      prompt.rs
+      provider.rs
+      service.rs
+      testing.rs
+    api
+      mod.rs
+      ratelimit.rs
+      routes.rs
+    domain
+      constraints.rs
+      mod.rs
+      recipe.rs
+      text.rs
+      validate.rs
+    app.rs
+    config.rs         
+    error.rs
+    lib.rs
+    main.rs           
+  target               
+  tests
+  .dockerignore
+ 󰙪 .env                 
+ 󰙪 .env.example
+ 󰊢 .gitignore
+  Cargo.lock
+  Cargo.toml
+  Dockerfile
