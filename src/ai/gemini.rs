@@ -191,8 +191,8 @@ fn response_schema() -> Value {
     json!({
         "type": "OBJECT",
         "properties": {
-            "title": { "type": "STRING", "description": "Dish name, pt-PT, max 90 chars" },
-            "summary": { "type": "STRING", "description": "One or two sentences, pt-PT" },
+            "title": { "type": "STRING", "description": "Dish name, English, max 90 chars" },
+            "summary": { "type": "STRING", "description": "One or two sentences, English" },
             "servings": { "type": "INTEGER", "description": "Must equal the requested servings" },
             "prepMinutes": { "type": "INTEGER", "minimum": 0, "maximum": 240 },
             "cookMinutes": { "type": "INTEGER", "minimum": 0, "maximum": 240 },
@@ -252,18 +252,18 @@ mod tests {
     }
 
     const RECIPE: &str = r#"{
-        "title": "Salteado de tomate",
+        "title": "Tomato stir-fry",
         "servings": 2,
         "prepMinutes": 5,
         "cookMinutes": 10,
-        "ingredients": [{"name": "Tomate", "quantity": 2, "unit": "unit"}],
-        "steps": [{"n": 1, "text": "Corte o tomate.", "uses": ["Tomate"]}]
+        "ingredients": [{"name": "Tomato", "quantity": 2, "unit": "unit"}],
+        "steps": [{"n": 1, "text": "Slice the tomato.", "uses": ["Tomato"]}]
     }"#;
 
     #[test]
     fn parses_a_valid_candidate() {
         let recipe = parse_candidate(&envelope(RECIPE)).expect("valid recipe");
-        assert_eq!(recipe.title, "Salteado de tomate");
+        assert_eq!(recipe.title, "Tomato stir-fry");
     }
 
     #[test]
@@ -290,7 +290,7 @@ mod tests {
 
     #[test]
     fn unknown_units_are_a_schema_error() {
-        let recipe = RECIPE.replace("\"unit\": \"unit\"", "\"unit\": \"colher\"");
+        let recipe = RECIPE.replace("\"unit\": \"unit\"", "\"unit\": \"spoon\"");
 
         assert!(matches!(
             parse_candidate(&envelope(&recipe)),

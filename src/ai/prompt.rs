@@ -12,7 +12,7 @@ Hard rules:
 5. Every step MUST list in \"uses\" the exact names of the ingredients it needs, copied from ingredients[].name. Never reference an ingredient in \"uses\" that is not listed.
 6. Set step.timerSeconds only for steps with a timed action (simmer, bake, rest); omit or null otherwise.
 7. At most 12 ingredients and 8 steps. Titles under 90 characters. No markdown, no commentary, no extra keys.
-8. Write every human-readable text (title, summary, steps, tips) in European Portuguese (pt-PT). Keep ingredient names in Portuguese and reuse the user's names when they are given.
+8. Write every human-readable text (title, summary, steps, tips) in English. Keep ingredient names in English and reuse the user's names when they are given.
 9. Be realistic: prepMinutes and cookMinutes must be plausible for the dish, and the steps must be safe and followable in a home kitchen.";
 
 fn format_amount(quantity: Option<f64>, unit: Option<Unit>) -> String {
@@ -96,17 +96,17 @@ mod tests {
         GenerateRequest {
             ingredients: vec![
                 RequestIngredient {
-                    name: "Tomate".to_owned(),
+                    name: "Tomato".to_owned(),
                     quantity: Some(2.0),
                     unit: Some(crate::domain::Unit::Piece),
                 },
                 RequestIngredient {
-                    name: "Cebola".to_owned(),
+                    name: "Onion".to_owned(),
                     quantity: None,
                     unit: None,
                 },
             ],
-            pantry: vec!["Arroz".to_owned()],
+            pantry: vec!["Rice".to_owned()],
             profile: ProfileConstraints {
                 servings: 3,
                 diet: "vegetarian".to_owned(),
@@ -114,7 +114,7 @@ mod tests {
                 restrictions: vec![],
             },
             max_minutes: Some(30),
-            notes: Some("sem forno".to_owned()),
+            notes: Some("no oven".to_owned()),
         }
     }
 
@@ -125,10 +125,10 @@ mod tests {
         assert!(prompt.contains("servings: 3"));
         assert!(prompt.contains("diet: vegetarian"));
         assert!(prompt.contains("intolerances: gluten"));
-        assert!(prompt.contains("- Tomate: 2 unit"));
-        assert!(prompt.contains("- Arroz"));
+        assert!(prompt.contains("- Tomato: 2 unit"));
+        assert!(prompt.contains("- Rice"));
         assert!(prompt.contains("30 minutes"));
-        assert!(prompt.contains("sem forno"));
+        assert!(prompt.contains("no oven"));
     }
 
     #[test]
