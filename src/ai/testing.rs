@@ -17,23 +17,40 @@ impl TestingProvider {
 
         let base = base_ingredients(request)?;
         let names: Vec<String> = base.iter().map(|(name, _, _)| name.clone()).collect();
-        let has_oil = names.iter().any(|name| normalize(name) == "azeite");
-        let has_salt = names.iter().any(|name| normalize(name) == "sal");
+        let oil = names
+            .iter()
+            .find(|name| is_oil(name))
+            .cloned()
+            .unwrap_or_else(|| "Olive oil".to_owned());
+        let salt = names
+            .iter()
+            .find(|name| is_salt(name))
+            .cloned()
+            .unwrap_or_else(|| "Salt".to_owned());
+        let has_oil = names.iter().any(|name| is_oil(name));
+        let has_salt = names.iter().any(|name| is_salt(name));
 
         Ok(GeneratedRecipe {
             title: testing_title(&names),
-            summary: "Receita gerada localmente em modo de testes.".to_owned(),
+            summary: "Recipe generated locally in test mode.".to_owned(),
             servings: request.profile.servings,
             prep_minutes: 10,
             cook_minutes: 15,
-            ingredients: testing_ingredients(base, has_oil, has_salt),
-            steps: testing_steps(&names),
+            ingredients: testing_ingredients(base, has_oil, has_salt, &oil, &salt),
+            steps: testing_steps(&names, &oil, &salt),
             tips: vec![
-                "Modo de testes: substitui a chamada ao Gemini em testes e demonstrações offline."
-                    .to_owned(),
+                "Test mode: replaces the Gemini call for tests and offline demos.".to_owned(),
             ],
         })
     }
+}
+
+fn is_oil(name: &str) -> bool {
+    matches!(normalize(name).as_str(), "azeite" | "olive oil")
+}
+
+fn is_salt(name: &str) -> bool {
+    matches!(normalize(name).as_str(), "sal" | "salt")
 }
 
 fn is_compatible(profile: &ProfileConstraints, name: &str) -> bool {
@@ -78,9 +95,9 @@ fn base_ingredients(request: &GenerateRequest) -> Result<Vec<(String, f64, Unit)
 
 fn testing_title(names: &[String]) -> String {
     match names.len() {
-        1 => format!("Salteado de {}", names[0]),
-        2 => format!("Salteado de {} e {}", names[0], names[1]),
-        _ => format!("Salteado de {}, {} e {}", names[0], names[1], names[2]),
+        1 => format!("Stir-fry with {}", names[0]),
+        2 => format!("Stir-fry with {} and {}", names[0], names[1]),
+        _ => format!("Stir-fry with {}, {} and {}", names[0], names[1], names[2]),
     }
 }
 
@@ -88,6 +105,8 @@ fn testing_ingredients(
     base: Vec<(String, f64, Unit)>,
     has_oil: bool,
     has_salt: bool,
+    oil: &str,
+    salt: &str,
 ) -> Vec<GeneratedIngredient> {
     let mut ingredients: Vec<GeneratedIngredient> = base
         .into_iter()
@@ -100,8 +119,8 @@ fn testing_ingredients(
         })
         .collect();
 
-    for (name, quantity, unit) in [("Azeite", 20.0, Unit::Ml), ("Sal", 2.0, Unit::G)] {
-        let present = if name == "Azeite" { has_oil } else { has_salt };
+    for (name, quantity, unit) in [(oil, 20.0, Unit::Ml), (salt, 2.0, Unit::G)] {
+        let present = if name == oil { has_oil } else { has_salt };
 
         if !present {
             ingredients.push(GeneratedIngredient {
@@ -117,16 +136,16 @@ fn testing_ingredients(
     ingredients
 }
 
-fn testing_steps(names: &[String]) -> Vec<GeneratedStep> {
+fn testing_steps(names: &[String], oil: &str, salt: &str) -> Vec<GeneratedStep> {
     let rest: Vec<String> = names.iter().skip(1).cloned().collect();
     let mut uses = rest.clone();
-    uses.push("Sal".to_owned());
+    uses.push(salt.to_owned());
 
     vec![
         GeneratedStep {
             n: 1,
             text: format!(
-                "Prepare os ingredientes: {}. Corte tudo em pedaços regulares.",
+                "Prepare the ingredients: {}. Cut everything into even pieces.",
                 names.join(", ")
             ),
             uses: names.to_vec(),
@@ -135,21 +154,25 @@ fn testing_steps(names: &[String]) -> Vec<GeneratedStep> {
         GeneratedStep {
             n: 2,
             text: format!(
-                "Aqueça o azeite numa frigideira e salteie {} durante 6 minutos, mexendo de vez em quando.",
+                "Heat the olive oil in a frying pan and stir-fry {} for 6 minutes, stirring occasionally.",
                 names[0]
             ),
-            uses: vec![names[0].clone(), "Azeite".to_owned()],
+            uses: vec![names[0].clone(), oil.to_owned()],
             timer_seconds: Some(360),
         },
         GeneratedStep {
             n: 3,
             text: if rest.is_empty() {
-                "Deixe apurar mais 5 minutos, tempere com sal e sirva.".to_owned()
+                "Let it simmer for another 5 minutes, season with salt and serve.".to_owned()
             } else {
-                format!(
-                    "Junte {} e deixe cozinhar 5 minutos. Tempere com sal e sirva.",
-                    rest.join(" e ")
-                )
+                let (last, head) = rest.split_last().expect("rest is not empty");
+                let rest_text = if head.is_empty() {
+                    last.clone()
+                } else {
+                    format!("{} and {}", head.join(", "), last)
+                };
+
+                format!("Add {rest_text}. Cook for 5 minutes, season with salt and serve.")
             },
             uses,
             timer_seconds: Some(300),
